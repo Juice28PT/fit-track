@@ -3,6 +3,7 @@
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MealController;
+use App\Http\Controllers\WorkoutController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -26,6 +27,15 @@ Route::middleware('auth')->group(function() {
     Route::get('/workouts', function () {
         return view('workouts.index');
     })->name('workouts.index');
+
+    Route::get('/workouts', [WorkoutController::class, 'index'])->name('workouts.index');
+    Route::post('/workouts', [WorkoutController::class, 'store'])->name('workouts.store');
+    Route::patch('/workouts/{workout}', [WorkoutController::class, 'update'])->name('workouts.update');
+    Route::delete('/workouts/{workout}', [WorkoutController::class, 'destroy'])->name('workouts.destroy');
+
+    Route::post('/workout/{workout}/exercises', [WorkoutController::class, 'storeExercise'])->name('workouts.exercises.store');
+    Route::patch('/exercises/{exercise}', [WorkoutController::class, 'updateExercise'])->name('exercises.update');
+    Route::delete('/exercises/{exercise}', [WorkoutController::class, 'destroyExercise'])->name('exercises.destroy');
 });
 
 require __DIR__.'/auth.php';
