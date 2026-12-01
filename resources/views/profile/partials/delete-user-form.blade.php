@@ -1,33 +1,43 @@
+{{-- Secção principal de eliminação de conta com espaçamento vertical entre elementos --}}
 <section class="space-y-6">
     <header>
-        <h2 class="text-lg font-medium text-gray-900">
+        {{-- Título da secção em branco (antes era text-gray-900) --}}
+        <h2 class="text-lg font-medium white:text-dark dark:text-white">
             {{ __('Delete Account') }}
         </h2>
 
-        <p class="mt-1 text-sm text-gray-600">
+        {{-- Aviso sobre a perda permanente de dados, em cinzento claro para boa leitura --}}
+        <p class="mt-1 text-sm text-neutral-400">
             {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
         </p>
     </header>
 
+    {{-- Botão vermelho que dispara o evento Alpine.js para abrir o modal "confirm-user-deletion" --}}
     <x-danger-button
         x-data=""
         x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
     >{{ __('Delete Account') }}</x-danger-button>
 
+    {{-- Modal de confirmação (abre automaticamente se houver erros de validação em userDeletion) --}}
     <x-modal name="confirm-user-deletion" :show="$errors->userDeletion->isNotEmpty()" focusable>
-        <form method="post" action="{{ route('profile.destroy') }}" class="p-6">
+        {{-- Formulário dentro do modal com fundo escuro e texto claro para não ficar branco por dentro --}}
+        <form method="post" action="{{ route('profile.destroy') }}" class="p-6 bg-[#141619] text-neutral-200">
             @csrf
             @method('delete')
 
-            <h2 class="text-lg font-medium text-gray-900">
+            {{-- Pergunta de confirmação em destaque --}}
+            <h2 class="text-lg font-medium text-white">
                 {{ __('Are you sure you want to delete your account?') }}
             </h2>
 
-            <p class="mt-1 text-sm text-gray-600">
+            {{-- Explicação adicional sobre a confirmação com palavra-passe --}}
+            <p class="mt-1 text-sm text-neutral-400">
                 {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
             </p>
 
+            {{-- Campo da palavra-passe para confirmar a eliminação --}}
             <div class="mt-6">
+                {{-- Label oculta visualmente (sr-only) mas acessível a leitores de ecrã --}}
                 <x-input-label for="password" value="{{ __('Password') }}" class="sr-only" />
 
                 <x-text-input
@@ -38,9 +48,11 @@
                     placeholder="{{ __('Password') }}"
                 />
 
+                {{-- Erros de validação específicos do bag "userDeletion" --}}
                 <x-input-error :messages="$errors->userDeletion->get('password')" class="mt-2" />
             </div>
 
+            {{-- Botões para cancelar (fecha o modal via Alpine.js) ou confirmar a eliminação --}}
             <div class="mt-6 flex justify-end">
                 <x-secondary-button x-on:click="$dispatch('close')">
                     {{ __('Cancel') }}

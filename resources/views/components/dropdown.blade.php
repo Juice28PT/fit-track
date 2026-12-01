@@ -1,4 +1,4 @@
-@props(['align' => 'right', 'width' => '48', 'contentClasses' => 'py-1 bg-white'])
+@props(['align' => 'right', 'width' => '48', 'contentClasses' => 'py-1 ft-dropdown-menu'])
 
 @php
 $alignmentClasses = match ($align) {
@@ -28,8 +28,28 @@ $width = match ($width) {
             class="absolute z-50 mt-2 {{ $width }} rounded-md shadow-lg {{ $alignmentClasses }}"
             style="display: none;"
             @click="open = false">
-        <div class="rounded-md ring-1 ring-black ring-opacity-5 {{ $contentClasses }}">
+        <div class="rounded-md ring-1 ring-black/5 {{ $contentClasses }}">
             {{ $content }}
         </div>
     </div>
 </div>
+
+<style>
+    /* Faz a caixa do dropdown acompanhar o tema escuro e claro */
+    .ft-dropdown-menu {
+        background-color: var(--ft-bg-card);
+        border: 1px solid var(--ft-border);
+        color: var(--ft-text-main);
+    }
+
+    /* Garante que os links/botões lá dentro (Profile e Log Out) ficam legíveis */
+    .ft-dropdown-menu a,
+    .ft-dropdown-menu button {
+        color: var(--ft-text-main) !important;
+    }
+
+    .ft-dropdown-menu a:hover,
+    .ft-dropdown-menu button:hover {
+        background-color: var(--ft-bg-soft) !important;
+    }
+</style>
