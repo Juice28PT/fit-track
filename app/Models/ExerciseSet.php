@@ -6,5 +6,14 @@ use Illuminate\Database\Eloquent\Model;
 
 class ExerciseSet extends Model
 {
-    //
+    protected $fillable = [
+        'exercise_id',
+        'set_number',
+        'reps',
+        'weight',
+    ];
+
+    public function exercise() {
+        return $this->belongsTo(Exercise::class);
+    }
 }

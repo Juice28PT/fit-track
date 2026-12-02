@@ -32,6 +32,8 @@ Route::middleware('auth')->group(function() {
     Route::post('/workouts', [WorkoutController::class, 'store'])->name('workouts.store');
     Route::patch('/workouts/{workout}', [WorkoutController::class, 'update'])->name('workouts.update');
     Route::delete('/workouts/{workout}', [WorkoutController::class, 'destroy'])->name('workouts.destroy');
+    Route::post('/workouts/{workout}/finish', [WorkoutController::class, 'finish'])->name('workouts.finish');
+    Route::delete('/workouts/{workout}/cancel', [WorkoutController::class, 'cancel'])->name('workouts.cancel');
 
     Route::post('/workout/{workout}/exercises', [WorkoutController::class, 'storeExercise'])->name('workouts.exercises.store');
     Route::patch('/exercises/{exercise}', [WorkoutController::class, 'updateExercise'])->name('exercises.update');

@@ -13,6 +13,10 @@ return new class extends Migration
     {
         Schema::create('exercise_sets', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('exercise_id')->constrained()->cascadeOnDelete;
+            $table->unsignedInteger('set_number');
+            $table->unsignedInteger('reps');
+            $table->decimal('weight', 8, 2)->default(0);
             $table->timestamps();
         });
     }

@@ -16,9 +16,17 @@ class WorkoutController extends Controller
     {
         $userId = auth()->id();
 
-        $workouts = Workout::with('exercises.exerciseSets')
+        $activeWorkout = Workout::with(['exercises.exerciseSets'])
             ->where('user_id', $userId)
+            ->where('status', 'active')
+            ->latest('id')
+            ->first();
+        
+        $completedWorkouts = Workout::with(['exercises.exerciseSets'])
+            ->where('user_id', $userId)
+            ->where('status', '!=', 'active')
             ->orderByDesc('date')
+            ->orderByDesc('workout_number')
             ->orderByDesc('id')
             ->get();
 
@@ -62,7 +70,9 @@ class WorkoutController extends Controller
             }
         }
 
-        return view('workouts.index', compact('workouts', 'catalogExercises', 'exerciseHistory'));
+        $workoutSummary = session('workout_summary');
+
+        return view('workouts.index', compact('activeWorkout', 'completedWorkouts', 'catalogExercises', 'exerciseHistory', 'workoutSummary'));
     }
 
     /**
@@ -78,20 +88,145 @@ class WorkoutController extends Controller
      */
     public function store(Request $request)
     {
+        $userId = auth()->id();
+
+        $existingActive = Workout::where('user_id', $userId)
+            ->where('status', 'active')
+            ->first();
+        
+        if ($existingActive) {
+            return redirect()->route('workouts.index')->withErrors(['title' => 'You already have an active workout. Finish or cancel it first.']);
+        }
+
         $validated = $request->validate([
-            'title'             => 'required|string|max:255',
-            'workout_number'    => 'nullable|integer|min:1',
-            'date'              => 'required|date',
+            'title'             => 'nullable|string|max:255',
+            'date'              => 'nullable|date',
         ]);
+
+        $nextNumber = ((int) Workout::where('user_id', $userId)->max('workout_number')) + 1;
+        $now = now();
 
         Workout::create([
-            'user_id'           => auth()->id(),
-            'title'             => $validated['title'],
-            'workout_number'    => $validated['workout_number'] ?? null,
-            'date'              => $validated['date'],
+            'user_id'           => $userId,
+            'title'             => !empty(trim((string) ($validated['title'] ?? ''))) ? trim($validated['title']) : 'Workout #' . $nextNumber,
+            'workout_number'    => $nextNumber,
+            'date'              => $validated['date'] ?? $now->toDateString(),
+            'status'            => 'active',
+            'started_at'        => $now,
         ]);
 
-        return redirect()->route('workouts.index')->with('success', 'Workout created successfully.');
+        return redirect()->route('workouts.index')->with('success', "Workout #{$nextNumber} started!");
+    }
+
+    public function finish(Workout $workout) {
+        if ($workout->user_id != auth()->id()) {
+            abort(403);
+        }
+
+        $workout->load('exercises.exerciseSets');
+
+        if ($workout->exercises->isEmpty()) {
+            return redirect()->route('workouts.index')->withErrors(['workout' => 'Add at least one exercise before finishing the workout (or cancel it).']);
+        }
+
+        $now = now();
+        $startedAt = $workout->started_at ?? $workout->created_at ?? $now;
+        $durationSeconds = max(0, $startedAt->diffInSeconds($now));
+
+        $totalVolume = 0.0;
+        $currentWorkoutMaxByExercise = [];
+
+        foreach ($workout->exercises as $ex) {
+            $key = mb_strtolower(trim($ex->name));
+            $exMax = 0.0;
+
+            if ($ex->exerciseSets->isNotEmpty()) {
+                foreach ($ex->exerciseSets as $set) {
+                    $w = (float) $set->weight;
+                    $r = (int) $set->reps;
+                    $totalVolume += ($w * $r);
+                    if ($w > $exMax) {
+                        $exMax = $w;
+                    }
+                }
+            } else {
+                $w = (float) ($ex->weight ?? 0);
+                $r = (int) ($ex->reps ?? 0);
+                $s = (int) ($ex->sets ?? 1);
+                $totalVolume += ($w * $r * $s);
+                $exMax = $w;
+            }
+
+            if ($key !== '' && $exMax > 0) {
+                $currentWorkoutMaxByExercise[$key] = max($currentWorkoutMaxByExercise[$key] ?? 0.0, $exMax);
+            }
+        }
+
+        $previousExercises = Exercise::with('exerciseSets')
+            ->whereHas('workout', fn ($q) => $q->where('user_id', $workout->user_id)->where('id', '!=', $workout->id))
+            ->get();
+        
+        $previousBestByExercise = [];
+
+        foreach ($previousExercises as $prevEx) {
+            $key = mb_strtolower(trim($prevEx->name));
+            if ($key === '') {
+                continue;
+            }
+
+            $prevMax = max((float) ($prevEx->pr ?? 0), (float) ($prevEx->exerciseSets->max('weight') ?? 0), (float) ($prevEx->weight ?? 0));
+
+            if ($prevMax > 0) {
+                $previousBestByExercise[$key] = max($previousBestByExercise[$key] ?? 0.0, $prevMax);
+            }
+        }
+        
+        $newPrs = [];
+
+        foreach ($currentWorkoutMaxByExercise as $key => $currentMax) {
+            $prevBest = $previousBestByExercise[$key] ?? null;
+
+            if ($prevBest !== null && $currentMax > $prevBest) {
+                $matchingExercise = $workout->exercises->first(fn ($e) => mb_strtolower(trim($e->name)) === $key);
+
+                $newPrs[] = [
+                    'exercise'  => $matchingExercise?->name ?? ucfirst($key),
+                    'new_pr'    => $currentMax,
+                    'prev_pr'   => $prevBest,
+                ];
+            }
+        }
+
+        $workout->update([
+            'status'            => 'completed',
+            'ended_at'          => $now,
+            'duration_seconds'  => $durationSeconds,
+        ]);
+
+        $hours = intdiv($durationSeconds, 3600);
+        $minutes = intdiv($durationSeconds % 3600, 60);
+        $seconds = $durationSeconds % 60;
+        $formattedDuration = $hours > 0 ? sprintf('%dh %02dm', $hours, $minutes) : sprintf('%dm %02ds', $minutes, $seconds);
+
+        return redirect()->route('workouts.index')->with('workout_summary', [
+            'title'                 => $workout->title,
+            'workout_number'        => $workout->workout_number,
+            'started_time'          => $startedAt->format('H:i'),
+            'ended_time'            => $now->format('H:i'),
+            'duration_formatted'    => $formattedDuration,
+            'total_volume'          => round($totalVolume, 2),
+            'new_prs'               => $newPrs,
+        ]);
+    }
+
+    public function cancel(Workout $workout) {
+        if ($workout->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $workout->delete();
+
+        return redirect()->route('workouts.index')->with('success', 'Active workout discarded.');
     }
 
     /**
@@ -149,9 +284,13 @@ class WorkoutController extends Controller
             abort(403);
         }
 
+        if ($workout->status !== 'active') {
+            return redirect()->route('workouts.index')->withErrors(['name' => 'Exercises can only be added to an active workout.']);
+        }
+
         $validated = $request->validate([
             'catalog_id'    => 'nullable|exists:exercise_catalogs,id',
-            'name'          => 'required|string|max:255',
+            'name'          => 'nullable|string|max:255',
             'muscle_group'  => 'nullable|string|max:100',
             'pr'            => 'nullable|numeric|min:0',
             'media_url'     => 'nullable|string|max:500',
@@ -173,7 +312,7 @@ class WorkoutController extends Controller
                 ->withInput();
         }
         
-        $musclueGroup = !empty($validated['muscle_group']) ? $validated['muscle_group'] : $catalogItem?->muscle_group;
+        $muscleGroup = !empty($validated['muscle_group']) ? $validated['muscle_group'] : $catalogItem?->muscle_group;
 
         $mediaUrl = !empty($validated['media_url']) ? $validated['media_url'] : $catalogItem?->media_url;
 
@@ -186,7 +325,7 @@ class WorkoutController extends Controller
 
         $exercise = $workout->exercises()->create([
             'name'              => $name,
-            'muscle_group'      => $musclueGroup,
+            'muscle_group'      => $muscleGroup,
             'sets'              => count($setsData),
             'reps'              => (int) $firstSet['reps'],
             'weight'            => (float) $lastSet['weight'],

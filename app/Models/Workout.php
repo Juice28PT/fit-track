@@ -13,14 +13,25 @@ class Workout extends Model
         'title',
         'workout_mumber',
         'date',
+        'status',
+        'started_at',
+        'ended_at',
+        'duration_seconds',
     ];
 
-    public function user(): BelongsTo {
+    protected function casts(): array {
+        return [
+            'date'          => 'date',
+            'started_at'    => 'datetime',
+            'ended_at'      => 'datetime',
+        ];
+    }
+
+    public function user() {
         return $this->belongsTo(User::class);
     }
 
-    public function exercises(): HasMany
-    {
+    public function exercises() {
         return $this->hasMany(Exercise::class);
     }
 }

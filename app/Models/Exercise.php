@@ -13,12 +13,16 @@ class Exercise extends Model
         'muscle_group',
         'sets',
         'reps',
-        'wheight',
+        'weight',
         'pr',
         'media_url',
     ];
 
     public function workout(): BelongsTo {
         return $this->belongsTo(Workout::class);
+    }
+
+    public function exerciseSets() {
+        return $this->hasMany(exerciseSet::class)->orderBy('set_number');
     }
 }
