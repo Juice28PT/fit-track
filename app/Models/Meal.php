@@ -8,7 +8,9 @@ class Meal extends Model
 {
     protected $fillable = [
         'user_id',
+        'meal_type',
         'food_name',
+        'quantity_g',
         'calories',
         'protein',
         'carbs',

@@ -457,7 +457,7 @@
                                 </p>
                             </div>
 
-                            <form method="POST" action="{{ route('workouts.destroy', $workout) }}">
+                            <form method="POST" action="{{ route('workouts.destroy', $workout) }}" onsubmit="return confirm('Are you sure that you want to delete this workout? This action cannot be undone.')">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="text-sm text-red-600 hover:text-red-900 font-medium">

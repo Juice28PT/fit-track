@@ -14,6 +14,7 @@ class MealController extends Controller
     public function index(Request $request)
     {
         $query = $request->input('query');
+        $selectedDate = $request->input('date', date('Y-m-d'));
         $products = [];
 
         if ($query) {
@@ -39,8 +40,9 @@ class MealController extends Controller
         }
 
         $userMeals = Meal::where('user_id', auth()->id())->latest()->get();
+        $mealsByType = $userMeals->groupBy('meal_type');
 
-        return view('meals.index', compact('products', 'query', 'userMeals'));
+        return view('meals.index', compact('products', 'query', 'userMeals', 'mealsByType'));
     }
 
     /**
@@ -57,22 +59,28 @@ class MealController extends Controller
     public function store(Request $request)
     {
         $request->validate([
+            'meal_type' => 'required|in:breakfast,lunch,snack,dinner',
             'food_name' => 'required|string',
-            'calories' => 'required|numeric',
-            'protein' => 'required|numeric',
-            'carbs' => 'required|numeric',
-            'fats' => 'required|numeric',
+            'quantity_g' => 'required|numeric|min:1',
+            'calories' => 'required|numeric|min:0',
+            'protein' => 'required|numeric|min:0',
+            'carbs' => 'required|numeric|min:0',
+            'fats' => 'required|numeric|min:0',
             'date' => 'required|date',
         ]);
 
+        $factor = $request->quantity_g / 100;
+
         Meal::create([
             'user_id' => auth()->id(),
+            'meal_type' => $request->meal_type,
             'food_name' => $request->food_name,
-            'calories' => $request->calories ?? 0,
-            'protein' => $request->protein ?? 0,
-            'carbs' => $request->carbs ?? 0,
-            'fats' => $request->fats ?? 0,
-            'sodium' => $request->sodium ?? 0,
+            'quantity_g' => $request->quantity_g,
+            'calories' => round(($request->calories ?? 0) * $factor, 1),
+            'protein' => round(($request->protein ?? 0) * $factor, 1),
+            'carbs' => round(($request->carbs ?? 0) * $factor, 1),
+            'fats' => round(($request->fats ?? 0) * $factor, 1),
+            'sodium' => round(($request->sodium ?? 0) * $factor, 3),
             'date' => $request->date,
         ]);
 
@@ -92,7 +100,11 @@ class MealController extends Controller
      */
     public function edit(Meal $meal)
     {
-        //
+        if ($meal->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        return view('meals.edit', compact('meal'));
     }
 
     /**
@@ -100,7 +112,37 @@ class MealController extends Controller
      */
     public function update(Request $request, Meal $meal)
     {
-        //
+        if ($meal->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $request->validate([
+            'meal_type' => 'required|in:breakfast,lunch,snack,dinner',
+            'food_name' => 'required|string|max:255',
+            'quantity_g' => 'required|numeric|min:1',
+            'calories' => 'required|numeric|min:0',
+            'protein' => 'required|numeric|min:0',
+            'carbs' => 'required|numeric|min:0',
+            'fats' => 'required|numeric|min:0',
+            'date' => 'required|date',
+        ]);
+
+        $oldQty = $meal->quantity_g > 0 ? $meal->quantity_g : 100;
+        $newQty = (float) $request->quantity_g;
+        $ratio = ($newQty != $oldQty && (float) $request->calories == (float) $meal->calories) ? ($newQty / $oldQty) : 1;
+
+        $meal->update([
+            'meal_type' => $request->meal_type,
+            'food_name' => $request->food_name,
+            'quantity_g' => $newQty,
+            'calories' => round($request->calories * $ratio, 1),
+            'protein' => round($request->protein * $ratio, 1),
+            'carbs' => round($request->carbs * $ratio, 1),
+            'fats' => round($request->fats * $ratio, 1),
+            'date' => $request->date,
+        ]);
+
+        return redirect()->route('meals.index', ['date' => $request->date])->with('success', 'Meal updated.');
     }
 
     /**
