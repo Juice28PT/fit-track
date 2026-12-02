@@ -19,7 +19,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-Route::middleware('auth')->group(function() {
+Route::middleware('auth', 'profile.complete')->group(function() {
     Route::get('/meals', [MealController::class, 'index'])->name('meals.index');
     Route::get('/meals/{meal}/edit', [MealController::class, 'edit'])->name('meals.edit');
     Route::put('/meals/{meal}', [MealController::class, 'update'])->name('meals.update');

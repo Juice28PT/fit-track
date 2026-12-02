@@ -15,7 +15,15 @@
                 <!-- Navigation Links -->
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" class="ft-nav-link">
-                        {{ __('Dashboard') }}
+                        {{ __('Home') }}
+                    </x-nav-link>    
+
+                    <x-nav-link :href="route('meals.index')" :active="request()->routeIs('meals')" class="ft-nav-link">
+                        {{ __('Meals') }}
+                    </x-nav-link>
+
+                    <x-nav-link :href="route('workouts.index')" :active="request()->routeIs('workouts')" class="ft-nav-link">
+                        {{ __('Workouts') }}
                     </x-nav-link>
                 </div>
             </div>

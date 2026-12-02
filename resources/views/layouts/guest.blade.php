@@ -127,7 +127,7 @@
 <body class="font-sans antialiased ft-guest-body">
     <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 px-4">
         <!-- Botão para alternar entre tema escuro e claro -->
-        <div class="w-full sm:max-w-md flex justify-end mb-3">
+        <div class="w-full sm:max-w-md flex justify-end mb-3 mx-auto">
             <button type="button" onclick="toggleFitTrackTheme()"
                 class="ft-guest-toggle inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider cursor-pointer">
                 <svg id="guest-icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2"

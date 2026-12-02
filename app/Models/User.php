@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'sex', 'age', 'height_cm', 'weight_kg', 'activity_level', 'goal', 'daily_calorie_target'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -29,4 +29,14 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function hasCompletedFitnessProfile(): bool
+{
+    return filled($this->sex)
+        && filled($this->age)
+        && filled($this->height_cm)
+        && filled($this->weight_kg)
+        && filled($this->activity_level)
+        && filled($this->goal);
+}
 }
