@@ -1,13 +1,13 @@
 {{-- Secção principal do formulário de dados do perfil --}}
 <section>
     <header>
-        {{-- Título da secção em branco (antes era text-gray-900, que ficava escuro no fundo preto) --}}
-        <h2 class="text-lg font-medium white:text-dark dark:text-white">
+        {{-- Título da secção integrado com o tema global --}}
+        <h2 class="text-lg font-extrabold uppercase tracking-wide ft-title">
             {{ __('Profile Information') }}
         </h2>
 
-        {{-- Descrição em cinzento claro para boa leitura sobre fundo escuro --}}
-        <p class="mt-1 text-sm text-neutral-400">
+        {{-- Descrição integrada com o tema global --}}
+        <p class="mt-1 text-sm ft-muted">
             {{ __("Update your account's profile information and email address.") }}
         </p>
     </header>
@@ -18,41 +18,35 @@
     </form>
 
     {{-- Formulário principal que envia as alterações do perfil (PATCH) --}}
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6 ft-profile-form">
         @csrf
         @method('patch')
 
         <div>
-            {{-- Label do campo Name (text-neutral-300 ajuda a manter legível no tema escuro) --}}
-            <x-input-label for="name" :value="__('Name')" class="text-neutral-300" />
+            <x-input-label for="name" :value="__('Name')" class="ft-title" />
 
-            {{-- Campo de texto Name: adicionamos bg-[#0b0d10], text-white e border-[#2b3038] --}}
-            {{-- para o input não ficar branco caso o componente text-input não tenha dark mode --}}
             <x-text-input
                 id="name"
                 name="name"
                 type="text"
-                class="mt-1 block w-full bg-[#0b0d10] text-white border-[#2b3038] placeholder-neutral-500 focus:border-neutral-500 focus:ring-neutral-500"
+                class="mt-1 block w-full rounded-xl"
                 :value="old('name', $user->name)"
                 required
                 autofocus
                 autocomplete="name"
             />
 
-            {{-- Mensagens de erro de validação do campo Name --}}
             <x-input-error class="mt-2" :messages="$errors->get('name')" />
         </div>
 
         <div>
-            {{-- Label do campo Email --}}
-            <x-input-label for="email" :value="__('Email')" class="text-neutral-300" />
+            <x-input-label for="email" :value="__('Email')" class="ft-title" />
 
-            {{-- Campo de texto Email no mesmo estilo escuro --}}
             <x-text-input
                 id="email"
                 name="email"
                 type="email"
-                class="mt-1 block w-full bg-[#0b0d10] text-white border-[#2b3038] placeholder-neutral-500 focus:border-neutral-500 focus:ring-neutral-500"
+                class="mt-1 block w-full rounded-xl"
                 :value="old('email', $user->email)"
                 required
                 autocomplete="username"
@@ -63,13 +57,13 @@
             {{-- Bloco mostrado apenas se o email ainda não estiver verificado --}}
             @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
                 <div>
-                    <p class="text-sm mt-2 text-neutral-300">
+                    <p class="text-sm mt-2 ft-muted">
                         {{ __('Your email address is unverified.') }}
 
                         {{-- Botão que submete o formulário #send-verification acima --}}
                         <button
                             form="send-verification"
-                            class="underline text-sm text-neutral-400 hover:text-white rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-neutral-500"
+                            class="underline text-sm ft-title hover:opacity-80 rounded-md focus:outline-none"
                         >
                             {{ __('Click here to re-send the verification email.') }}
                         </button>
@@ -77,7 +71,7 @@
 
                     {{-- Aviso de que um novo link de verificação foi enviado --}}
                     @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-sm text-green-400">
+                        <p class="mt-2 font-medium text-sm ft-accent-workouts">
                             {{ __('A new verification link has been sent to your email address.') }}
                         </p>
                     @endif
@@ -96,9 +90,25 @@
                     x-show="show"
                     x-transition
                     x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-neutral-400"
+                    class="text-sm ft-muted"
                 >{{ __('Saved.') }}</p>
             @endif
         </div>
     </form>
 </section>
+
+<style>
+    /* Garante que os inputs desta secção seguem sempre o tema ativo (dark / light) */
+    .ft-profile-form input[type="text"],
+    .ft-profile-form input[type="email"] {
+        background-color: var(--ft-bg-soft) !important;
+        color: var(--ft-text-main) !important;
+        border: 1px solid var(--ft-border) !important;
+    }
+
+    .ft-profile-form input[type="text"]:focus,
+    .ft-profile-form input[type="email"]:focus {
+        border-color: var(--ft-accent-meals) !important;
+        outline: none !important;
+    }
+</style>

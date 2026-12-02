@@ -1,18 +1,18 @@
 {{-- Secção principal de eliminação de conta com espaçamento vertical entre elementos --}}
-<section class="space-y-6">
+<section class="space-y-6 ft-delete-section">
     <header>
-        {{-- Título da secção em branco (antes era text-gray-900) --}}
-        <h2 class="text-lg font-medium white:text-dark dark:text-white">
+        {{-- Título da secção integrado com o tema global --}}
+        <h2 class="text-lg font-extrabold uppercase tracking-wide ft-title">
             {{ __('Delete Account') }}
         </h2>
 
-        {{-- Aviso sobre a perda permanente de dados, em cinzento claro para boa leitura --}}
-        <p class="mt-1 text-sm text-neutral-400">
+        {{-- Aviso sobre a perda permanente de dados --}}
+        <p class="mt-1 text-sm ft-muted">
             {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
         </p>
     </header>
 
-    {{-- Botão vermelho que dispara o evento Alpine.js para abrir o modal "confirm-user-deletion" --}}
+    {{-- Botão que dispara o evento Alpine.js para abrir o modal "confirm-user-deletion" --}}
     <x-danger-button
         x-data=""
         x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
@@ -20,18 +20,18 @@
 
     {{-- Modal de confirmação (abre automaticamente se houver erros de validação em userDeletion) --}}
     <x-modal name="confirm-user-deletion" :show="$errors->userDeletion->isNotEmpty()" focusable>
-        {{-- Formulário dentro do modal com fundo escuro e texto claro para não ficar branco por dentro --}}
-        <form method="post" action="{{ route('profile.destroy') }}" class="p-6 bg-[#141619] text-neutral-200">
+        {{-- Formulário dentro do modal ligado às variáveis globais do tema --}}
+        <form method="post" action="{{ route('profile.destroy') }}" class="p-6 ft-modal-card">
             @csrf
             @method('delete')
 
             {{-- Pergunta de confirmação em destaque --}}
-            <h2 class="text-lg font-medium text-white">
+            <h2 class="text-lg font-extrabold ft-title">
                 {{ __('Are you sure you want to delete your account?') }}
             </h2>
 
             {{-- Explicação adicional sobre a confirmação com palavra-passe --}}
-            <p class="mt-1 text-sm text-neutral-400">
+            <p class="mt-1 text-sm ft-muted">
                 {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
             </p>
 
@@ -44,7 +44,7 @@
                     id="password"
                     name="password"
                     type="password"
-                    class="mt-1 block w-3/4"
+                    class="mt-1 block w-3/4 rounded-xl"
                     placeholder="{{ __('Password') }}"
                 />
 
@@ -65,3 +65,24 @@
         </form>
     </x-modal>
 </section>
+
+<style>
+    /* Garante que o formulário dentro do modal acompanha o tema ativo (dark / light) */
+    .ft-modal-card {
+        background-color: var(--ft-bg-card) !important;
+        color: var(--ft-text-main) !important;
+        border: 1px solid var(--ft-border);
+    }
+
+    /* Garante que o input de password dentro do modal não fica branco */
+    .ft-delete-section input[type="password"] {
+        background-color: var(--ft-bg-soft) !important;
+        color: var(--ft-text-main) !important;
+        border: 1px solid var(--ft-border) !important;
+    }
+
+    .ft-delete-section input[type="password"]:focus {
+        border-color: var(--ft-accent-meals) !important;
+        outline: none !important;
+    }
+</style>
